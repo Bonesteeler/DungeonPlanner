@@ -71,6 +71,7 @@ func set_vm(scene_vm: SceneBuilderViewModel) -> void:
 	tile_selected.connect(vm.set_selected_tile)
 	var layer_selector_vm = LayerSelectorViewModel.new()
 	layer_selector_vm.set_layer_vms(vm.get_all_layer_vms())
+	layer_selector_vm.layer_selected.connect(vm.set_selected_layer)
 	layer_selector_vm.select_layer_with_id(0)
 	layer_selector_vm.layer_added.connect(
 		func(layer_vm: TileLayerViewModel):
