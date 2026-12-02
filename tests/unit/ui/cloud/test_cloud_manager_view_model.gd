@@ -76,10 +76,7 @@ func test_request_scene_list_emits_empty_result_on_failure() -> void:
 func _local_scene() -> Scene:
 	var tile_data := Tile.new()
 	tile_data.id = "tile-1"
-	var tile := PlacedTile.new()
-	tile.tile_data = tile_data
-	tile.position = Vector2(3, 4)
-	tile.rotation = Vector3(0, 90, 0)
+	var tile := PlacedTile.new(tile_data, Vector2(3, 4), Vector3(0, 90, 0))
 	var layer := TileLayer.new()
 	layer.height = 0.5
 	layer.tiles.append(tile)

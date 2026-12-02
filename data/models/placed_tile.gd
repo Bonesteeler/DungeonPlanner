@@ -9,9 +9,6 @@ extends RefCounted
 ## - [b]rotation[/b]: The tile's rotation in degrees as a [code]Vector3[/code]; only the Y component is used for grid rotation.[br]
 ## - [b]occupied_spaces[/b]: Calculated [code]Array[/code] of [code]Vector2[/code] positions on the grid that this placed tile occupies.[br]
 
-# TODO replace field setters with proper setter methods.
-# currently the occupied spaces are not updated when position or rotation change
-# Or just make a proper constructor
 var id: String:
 	get():
 		if tile_data == null:
@@ -20,10 +17,19 @@ var id: String:
 var occupied_spaces: Array = []
 var rotation: Vector3 = Vector3.ZERO
 var position: Vector2 = Vector2.ZERO
-var tile_data: Tile:
-	set(value):
-		tile_data = value
-		update_tile_offset()
+var tile_data: Tile
+
+
+## Creates a placed tile and calculates its occupied spaces from the supplied transform.[br]
+func _init(
+	data: Tile = null,
+	tile_position: Vector2 = Vector2.ZERO,
+	tile_rotation: Vector3 = Vector3.ZERO
+) -> void:
+	tile_data = data
+	position = tile_position
+	rotation = tile_rotation
+	update_tile_offset()
 
 
 ## Updates [code]occupied_spaces[/code] to match the current [code]position[/code] and [code]rotation[/code].[br]

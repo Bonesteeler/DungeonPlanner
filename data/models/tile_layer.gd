@@ -80,13 +80,12 @@ func set_tile_at(x: int, z: int, tile: Tile, rotation: Vector3) -> void:
 	var saved_tile: PlacedTile
 	if has_tile_at(x, z):
 		saved_tile = get_tile_at(x, z)
+		saved_tile.tile_data = tile
+		saved_tile.rotation = rotation
+		saved_tile.update_tile_offset()
 	else:
-		saved_tile = PlacedTile.new()
-		saved_tile.position = Vector2(x, z)
+		saved_tile = PlacedTile.new(tile, Vector2(x, z), rotation)
 		tiles.append(saved_tile)
-	saved_tile.tile_data = tile
-	saved_tile.rotation = rotation
-	saved_tile.update_tile_offset()
 	return
 
 
@@ -112,12 +111,8 @@ func remove_tile_at(x: int, z: int) -> void:
 func does_tile_fit(tile: Tile, position: Vector2, rotation: Vector3) -> bool:
 	if tile == null:
 		return false
-	var target_tile: PlacedTile = PlacedTile.new()
-	target_tile.position = position
-	target_tile.rotation = rotation
-	target_tile.tile_data = tile
-	var occupied_spaces = target_tile.calculate_occupied_spaces()
-	for space in occupied_spaces:
+	var target_tile := PlacedTile.new(tile, position, rotation)
+	for space in target_tile.occupied_spaces:
 		if has_position_in_tile_occupying_space_excluding_self(Vector2(space.x, space.y), position):
 			return false
 		if space.x < 0 or space.y < 0:

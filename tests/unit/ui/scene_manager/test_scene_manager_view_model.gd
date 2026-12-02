@@ -24,8 +24,7 @@ func _scene_with_tile_ids(tile_ids: Array) -> Scene:
 	for i in range(tile_ids.size()):
 		var tile = Tile.new()
 		tile.id = tile_ids[i]
-		var placed = PlacedTile.new()
-		placed.tile_data = tile
+		var placed = PlacedTile.new(tile)
 		layer.tiles.append(placed)
 	scene.data.layers.append(layer)
 	return scene
