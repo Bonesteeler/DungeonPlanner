@@ -7,6 +7,11 @@ const IMAGE_PATH = "user://TileImages/"
 @onready var tile_preview: TilePreview = $%TilePreview
 
 
+func _init() -> void:
+	if not DirAccess.dir_exists_absolute(IMAGE_PATH):
+		DirAccess.make_dir_recursive_absolute(IMAGE_PATH)
+
+
 func generate_images_of_tiles(subjects: Array[Tile]) -> void:
 	for subject in subjects:
 		var img_path = IMAGE_PATH + subject.id + ".png"
