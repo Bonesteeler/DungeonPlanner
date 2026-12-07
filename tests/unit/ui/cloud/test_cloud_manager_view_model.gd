@@ -20,6 +20,7 @@ class FakeNetwork:
 
 
 var net: FakeNetwork
+var scene_service: LocalSceneServiceImpl
 var vm: CloudManagerViewModel
 
 
@@ -34,7 +35,9 @@ func _response(status: int, json: Variant = null) -> NetworkService.Response:
 func before_each() -> void:
 	net = FakeNetwork.new()
 	add_child_autofree(net)
-	vm = CloudManagerViewModel.new(net)
+	scene_service = LocalSceneServiceImpl.new()
+	autofree(scene_service)
+	vm = CloudManagerViewModel.new(net, scene_service)
 	watch_signals(vm)
 
 
@@ -90,10 +93,10 @@ func _local_scene() -> Scene:
 
 func test_upload_scene_posts_authenticated_request_body() -> void:
 	var scene := _local_scene()
-	LocalSceneService.scenes.append(scene)
+	scene_service.scenes.append(scene)
 	net.response = _response(200)
 	await vm.upload_scene("scene-1")
-	LocalSceneService.scenes.erase(scene)
+	scene_service.scenes.erase(scene)
 	assert_eq(net.calls[0].path, "v1/scenes/add")
 	assert_eq(net.calls[0].method, HTTPClient.METHOD_POST)
 	assert_true(net.calls[0].authenticated)
@@ -115,20 +118,20 @@ func test_upload_scene_posts_authenticated_request_body() -> void:
 
 func test_upload_scene_emits_success() -> void:
 	var scene := _local_scene()
-	LocalSceneService.scenes.append(scene)
+	scene_service.scenes.append(scene)
 	net.response = _response(200)
 	await vm.upload_scene("scene-1")
-	LocalSceneService.scenes.erase(scene)
+	scene_service.scenes.erase(scene)
 	assert_signal_emitted_with_parameters(vm, "upload_success", ["My Scene"])
 	assert_signal_not_emitted(vm, "upload_failure")
 
 
 func test_upload_scene_emits_failure() -> void:
 	var scene := _local_scene()
-	LocalSceneService.scenes.append(scene)
+	scene_service.scenes.append(scene)
 	net.response = _response(500)
 	await vm.upload_scene("scene-1")
-	LocalSceneService.scenes.erase(scene)
+	scene_service.scenes.erase(scene)
 	assert_signal_emitted_with_parameters(vm, "upload_failure", ["My Scene"])
 	assert_signal_not_emitted(vm, "upload_success")
 
@@ -139,9 +142,9 @@ func test_upload_scene_ignores_unknown_id() -> void:
 
 
 func _remove_imported(scene_name: String) -> void:
-	for scene in LocalSceneService.scenes.filter(func(s): return s.scene_name == scene_name):
-		DirAccess.remove_absolute(LocalSceneService.LOCAL_SCENES_PATH + scene.id + ".json")
-		LocalSceneService.scenes.erase(scene)
+	for scene in scene_service.scenes.filter(func(s): return s.scene_name == scene_name):
+		DirAccess.remove_absolute(LocalSceneServiceImpl.LOCAL_SCENES_PATH + scene.id + ".json")
+		scene_service.scenes.erase(scene)
 
 
 func test_import_scene_fetches_full_scene_by_id() -> void:
@@ -161,18 +164,30 @@ func test_import_scene_saves_fetched_scene_locally() -> void:
 	partial.scene_name = "Partial"
 	net.response = _response(200, {"id": "scene-42", "name": "Cloud Import Test", "layers": []})
 	await vm.import_scene(partial)
-	var saved := LocalSceneService.scenes.filter(
+	var saved := scene_service.scenes.filter(
 		func(s): return s.scene_name == "Cloud Import Test"
 	)
 	var file_exists := (
 		saved.size() == 1
-		and FileAccess.file_exists(LocalSceneService.LOCAL_SCENES_PATH + saved[0].id + ".json")
+		and FileAccess.file_exists(LocalSceneServiceImpl.LOCAL_SCENES_PATH + saved[0].id + ".json")
 	)
-	var partial_saved := LocalSceneService.scenes.any(func(s): return s.scene_name == "Partial")
+	var partial_saved := scene_service.scenes.any(func(s): return s.scene_name == "Partial")
 	_remove_imported("Cloud Import Test")
 	assert_eq(saved.size(), 1)
 	assert_true(file_exists, "Should save the scene to <id>.json")
 	assert_false(partial_saved)
+
+
+func test_import_scene_emits_updated_local_scenes() -> void:
+	var partial := Scene.new()
+	partial.id = "scene-42"
+	net.response = _response(200, {"id": "scene-42", "name": "Cloud Import Test", "layers": []})
+	await vm.import_scene(partial)
+	assert_signal_emitted(vm, "local_scenes_updated")
+	var updated_scenes: Array = get_signal_parameters(vm, "local_scenes_updated")[0]
+	var contains_import := updated_scenes.any(func(s): return s.scene_name == "Cloud Import Test")
+	_remove_imported("Cloud Import Test")
+	assert_true(contains_import)
 
 
 func test_import_scene_with_traversal_name_saves_inside_local_dir() -> void:
@@ -180,12 +195,12 @@ func test_import_scene_with_traversal_name_saves_inside_local_dir() -> void:
 	partial.id = "scene-99"
 	net.response = _response(200, {"id": "scene-99", "name": "../../evil_import", "layers": []})
 	await vm.import_scene(partial)
-	var saved := LocalSceneService.scenes.filter(
+	var saved := scene_service.scenes.filter(
 		func(s): return s.scene_name == "../../evil_import"
 	)
 	var saved_inside := (
 		saved.size() == 1
-		and FileAccess.file_exists(LocalSceneService.LOCAL_SCENES_PATH + saved[0].id + ".json")
+		and FileAccess.file_exists(LocalSceneServiceImpl.LOCAL_SCENES_PATH + saved[0].id + ".json")
 	)
 	var escaped_exists := FileAccess.file_exists("user://evil_import.json")
 	_remove_imported("../../evil_import")
@@ -200,7 +215,8 @@ func test_import_scene_does_not_save_on_failure() -> void:
 	partial.scene_name = "Cloud Import Failure Test"
 	net.response = _response(500)
 	await vm.import_scene(partial)
-	var saved := LocalSceneService.scenes.any(
+	var saved := scene_service.scenes.any(
 		func(s): return s.scene_name == "Cloud Import Failure Test"
 	)
 	assert_false(saved)
+	assert_signal_not_emitted(vm, "local_scenes_updated")

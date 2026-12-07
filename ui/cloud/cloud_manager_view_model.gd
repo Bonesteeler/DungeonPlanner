@@ -2,13 +2,16 @@ class_name CloudManagerViewModel
 extends RefCounted
 ## CloudManagerViewModel
 ##
-## [i]Mediates between the Network/LocalSceneService autoloads and the cloud manager UI.[/i][br]
+## [i]Mediates between the Network/LocalSceneService services and the cloud manager UI.[/i][br]
 ## [b]Signals:[/b][br]
 ## - [code]scene_list_updated(response: SceneListResponse)[/code]: Emitted when a scene list is received from the server.[br]
+## - [code]local_scenes_updated(scenes: Array[Scene])[/code]: Emitted when a local scene is
+## added or updated.[br]
 ## - [code]upload_success(scene_name: String)[/code]: Emitted when an upload succeeds.[br]
 ## - [code]upload_failure(scene_name: String)[/code]: Emitted when an upload fails.[br]
 
 signal scene_list_updated(response: SceneListResponse)
+signal local_scenes_updated(scenes: Array[Scene])
 signal upload_success(scene_name: String)
 signal upload_failure(scene_name: String)
 
@@ -16,10 +19,16 @@ const SCENE_LIST_URL_TEMPLATE := "v1/scenes/list/%d"
 const DEFAULT_PAGE_SIZE := 5
 
 var network: NetworkService
+var scene_service: LocalSceneService
 
 
-func _init(network_service: NetworkService = Network) -> void:
+func _init(
+	network_service: NetworkService = Network,
+	local_scene_service: LocalSceneService = LocalSceneService
+) -> void:
 	network = network_service
+	scene_service = local_scene_service
+	scene_service.scene_added.connect(_on_local_scene_added)
 
 
 ## Request a paginated list of scenes from the server.[br]
@@ -48,7 +57,7 @@ func request_scene_list(start_idx: int = 0) -> void:
 ## [b]Parameters:[/b][br]
 ## [code]scene_id[/code] : [String] — ID of the local scene to upload.[br]
 func upload_scene(scene_id: String) -> void:
-	for scene in LocalSceneService.scenes:
+	for scene in scene_service.scenes:
 		if scene.id == scene_id:
 			if await UploadSceneRequest.send(network, scene):
 				upload_success.emit(scene.scene_name)
@@ -72,10 +81,25 @@ func import_scene(scene: Scene) -> void:
 			)
 		)
 		return
-	LocalSceneService.add_scene(GetSceneRequest.deserialize(response.json))
+	scene_service.add_scene(GetSceneRequest.deserialize(response.json))
 
 
 ## Get all locally saved scenes.[br]
 ## [b]Returns:[/b] [Array[Scene]][br]
 func get_local_scenes() -> Array[Scene]:
-	return LocalSceneService.scenes
+	return scene_service.scenes
+
+
+## Find a locally saved scene by its ID.[br]
+## [b]Parameters:[/b][br]
+## [code]scene_id[/code] : [String] — ID of the local scene.[br]
+## [b]Returns:[/b] [Scene] or [null].[br]
+func get_local_scene(scene_id: String) -> Scene:
+	return scene_service.find_scene_by_id(scene_id)
+
+
+## Forward local scene additions to UI consumers.[br]
+## [b]Emits:[/b][br]
+## - [code]local_scenes_updated(scenes: Array[Scene])[/code][br]
+func _on_local_scene_added() -> void:
+	local_scenes_updated.emit(get_local_scenes())
