@@ -85,6 +85,28 @@ func test_delete_on_release_from_non_origin_space() -> void:
 	assert_eq(origin_space.mesh_node.get_active_material(0), SpaceMesh.SPACE_MATERIAL)
 
 
+func test_deleted_tile_is_hidden_when_layer_is_deselected() -> void:
+	for x in Board.START_ROWS:
+		if x == board.board_nodes.size():
+			board.board_nodes.append([])
+		while board.board_nodes[x].size() < Board.START_COLS:
+			board.board_nodes[x].append(outside_space)
+
+	board.layer_vm.set_selected(true)
+	board.update_board_selected()
+	_press(occupied_space)
+	_release()
+
+	board.layer_vm.set_selected(false)
+	board.update_board_selected()
+
+	assert_false(origin_space.mesh_node.visible)
+
+	board.layer_vm.set_selected(true)
+	board.update_board_selected()
+	assert_true(origin_space.mesh_node.visible)
+
+
 func test_moving_off_tile_before_release_cancels_delete() -> void:
 	_press(occupied_space)
 	board.on_space_hover_exit(occupied_space)

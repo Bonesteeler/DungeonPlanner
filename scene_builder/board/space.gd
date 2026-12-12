@@ -143,7 +143,8 @@ func _on_area_3d_mouse_exited() -> void:
 	space_hover_exit.emit(self)
 
 
-## Clear the mesh so the space appears empty (no tile). [br]
+## Clear the tile view model and mesh so the space appears empty. [br]
 ## [b]Returns:[/b] [void][br]
 func set_empty() -> void:
+	vm = null
 	mesh_node.set_empty()
