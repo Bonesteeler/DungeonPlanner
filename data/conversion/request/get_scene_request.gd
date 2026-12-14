@@ -46,13 +46,13 @@ static func deserialize_layer(json: Dictionary) -> TileLayer:
 
 
 static func deserialize_tile(json: Dictionary) -> PlacedTile:
-	var tile := PlacedTile.new()
 	var tile_id: String = json.get(KEY_TILE_ID, "")
 	var tile_data: Tile = TileSets.get_tile_from_id(tile_id)
 	if tile_data == null:
 		tile_data = Tile.new()
 		tile_data.id = tile_id
-	tile.tile_data = tile_data
-	tile.position = Vector2(float(json[KEY_X_POS]), float(json[KEY_Y_POS]))
-	tile.rotation = Vector3(0, float(json.get(KEY_ROTATION, 0)), 0)
-	return tile
+	return PlacedTile.new(
+		tile_data,
+		Vector2(float(json[KEY_X_POS]), float(json[KEY_Y_POS])),
+		Vector3(0, float(json.get(KEY_ROTATION, 0)), 0)
+	)

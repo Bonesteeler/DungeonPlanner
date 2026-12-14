@@ -187,6 +187,13 @@ func get_origin_tile(position: Vector2) -> PlacedTile:
 	return selected_layer.get_origin_tile(position)
 
 
+## Sets the currently selected layer.[br]
+## [b]Parameters:[/b][br]
+## [code]layer_vm[/code] : [TileLayerViewModel] — the layer to select.[br]
+func set_selected_layer(layer_vm: TileLayerViewModel) -> void:
+	selected_layer = layer_vm
+
+
 ## Gets the currently selected layer index.[br]
 ## [b]Returns:[/b] [int][br]
 func get_selected_layer() -> TileLayer:

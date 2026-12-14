@@ -8,6 +8,7 @@ extends Node3D
 ## - [b]board_nodes[/b] : [Array] — 2D array of instantiated space nodes for the board.[br]
 ## - [b]current_tool[/b] : [CustomEnums.ToolType] — active tool used for interactions (add/select/remove). [br]
 ## - [b]hovered_space[/b] : [Node3D] — currently hovered space node, used for previews.[br]
+## - [b]pending_remove_space[/b] : [Space] — origin space awaiting deletion on mouse release.[br]
 ## - [b]space_scene[/b] : [PackedScene] — preloaded scene used to instantiate spaces.[br]
 ## [b]Signals:[/b][br]
 ## - [code]updated()[/code] : Emitted when the board data changes and UI should refresh.[br]
@@ -28,6 +29,7 @@ var board_nodes: Array = []
 var current_tool = CustomEnums.ToolType.ADD_TILE
 var hovered_space: Space
 var layer_vm: TileLayerViewModel
+var pending_remove_space: Space
 var shift_pressed: bool = false
 var space_scene = preload("res://scene_builder/board/space.tscn")
 var vm: SceneBuilderViewModel
@@ -118,14 +120,19 @@ func start_preview() -> void:
 ## [code]space[/code] : [Node3D] — the space node that the pointer left.[br]
 ## [b]Returns:[/b] [void][br]
 func on_space_hover_exit(space: Node3D) -> void:
+	if hovered_space == null:
+		return
 	if hovered_space == space:
 		hovered_space.end_preview()
 		hovered_space = null
-	else:
-		var tile_origin = vm.get_origin_tile(Vector2(space.x, space.z))
-		if tile_origin != null:
-			var selected_space = board_nodes[tile_origin.position.x][tile_origin.position.y]
-			selected_space.end_preview()
+		return
+	var tile_origin = vm.get_origin_tile(Vector2(space.x, space.z))
+	if tile_origin == null:
+		return
+	var selected_space = board_nodes[tile_origin.position.x][tile_origin.position.y]
+	if selected_space == hovered_space:
+		hovered_space.end_preview()
+		hovered_space = null
 
 
 ## Handle mouse click on a space for the currently selected tool.[br]
@@ -157,10 +164,33 @@ func on_space_clicked(space: Node3D, x: int, y: int) -> void:
 			var selected_tile = layer_vm.get_origin_tile(Vector2(x, y))
 			if selected_tile == null:
 				return
-			layer_vm.remove_tile_at(selected_tile.position.x, selected_tile.position.y)
-			var origin_space = board_nodes[selected_tile.position.x][selected_tile.position.y]
-			origin_space.set_empty()
-			updated.emit()
+			pending_remove_space = board_nodes[selected_tile.position.x][selected_tile.position.y]
+			if hovered_space != null:
+				hovered_space.end_preview()
+			hovered_space = pending_remove_space
+			start_preview()
+
+
+## Complete a pending tile removal when the left mouse button is released.[br]
+## [b]Parameters:[/b][br]
+## [code]event[/code] : [InputEvent] — input event received by the board.[br]
+## [b]Returns:[/b] [void][br]
+func _input(event: InputEvent) -> void:
+	if pending_remove_space == null or not event is InputEventMouseButton:
+		return
+	var mouse_event = event as InputEventMouseButton
+	if mouse_event.get_button_index() != MOUSE_BUTTON_LEFT or mouse_event.is_pressed():
+		return
+	var origin_space = pending_remove_space
+	pending_remove_space = null
+	if hovered_space != origin_space:
+		origin_space.end_preview()
+		return
+	layer_vm.remove_tile_at(origin_space.x, origin_space.z)
+	origin_space.set_empty()
+	origin_space.end_preview()
+	hovered_space = null
+	updated.emit()
 
 
 ## Updates shift state for board interactions.[br]

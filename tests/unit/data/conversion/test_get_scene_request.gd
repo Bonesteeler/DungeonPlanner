@@ -50,6 +50,24 @@ func test_deserialize_maps_tile_position_and_rotation() -> void:
 	assert_eq(tiles[1].position, Vector2(12, 4))
 
 
+func test_deserialize_updates_occupied_spaces() -> void:
+	var tile_data := Tile.new()
+	tile_data.id = "occupied-spaces-test-tile"
+	tile_data.x_size = 2
+	tile_data.y_size = 1
+	var tile_set := DragonbiteTileSet.new()
+	tile_set.tiles = [tile_data] as Array[Tile]
+	TileSets.tile_sets.append(tile_set)
+	var payload := _payload()
+	payload.layers[0].tiles[0].tile_id = tile_data.id
+
+	var scene := GetSceneRequest.deserialize(payload)
+	TileSets.tile_sets.erase(tile_set)
+
+	var tile: PlacedTile = scene.data.layers[0].tiles[0]
+	assert_eq(tile.occupied_spaces, [Vector2(10, 4), Vector2(10, 3)])
+
+
 func test_deserialize_keeps_id_of_uninstalled_tile() -> void:
 	var scene := GetSceneRequest.deserialize(_payload())
 	var tiles: Array = scene.data.layers[0].tiles

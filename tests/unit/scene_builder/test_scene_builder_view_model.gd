@@ -152,6 +152,40 @@ func test_does_selected_tile_fit_success() -> void:
 	assert_true(result, "Should return true when the selected tile fits at the preview space")
 
 
+func test_does_selected_tile_fit_uses_selected_layer() -> void:
+	var large_tile = Tile.new()
+	large_tile.name = "LargeTile"
+	large_tile.id = "large_id"
+	large_tile.mesh_path = TEST_MESH_PATH
+	large_tile.x_size = 2
+	large_tile.y_size = 2
+	var large_tile_vm = SceneTileViewModel.new()
+	large_tile_vm.set_tile(large_tile)
+	view_model.selected_layer.set_tile_at(0, 0, large_tile_vm)
+
+	var small_tile = Tile.new()
+	small_tile.name = "SmallTile"
+	small_tile.id = "small_id"
+	small_tile.mesh_path = TEST_MESH_PATH
+	small_tile.x_size = 1
+	small_tile.y_size = 1
+	view_model.set_selected_tile(small_tile)
+	var space = Space.new()
+	space.x = 1
+	space.z = 1
+	view_model.set_hovered_space(space)
+	assert_false(view_model.does_selected_tile_fit())
+
+	var second_layer = TileLayerViewModel.new()
+	view_model.add_tile_layer(second_layer)
+	view_model.set_selected_layer(second_layer)
+	assert_true(view_model.does_selected_tile_fit())
+
+	second_layer.set_tile_at(0, 0, large_tile_vm)
+	assert_false(view_model.does_selected_tile_fit())
+	space.free()
+
+
 func test_does_selected_tile_fit_failure_no_space() -> void:
 	var tile = Tile.new()
 	tile.name = "TestTile"

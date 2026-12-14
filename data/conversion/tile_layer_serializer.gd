@@ -31,18 +31,20 @@ static func serialize(layer: TileLayer) -> Dictionary:
 static func deserialize(json: Dictionary) -> TileLayer:
 	var deserialized_layer = TileLayer.new()
 	var tiles = json.get(KEY_TILES, [])
-	for tile_data in tiles:
-		var tile = PlacedTile.new()
-		var rotation = split_on_any_of(tile_data[KEY_ROTATION], " ,()")
-		tile.rotation = Vector3(float(rotation[0]), float(rotation[1]), float(rotation[2]))
-		if not (tile_data.has(KEY_X_POS) and tile_data.has(KEY_Y_POS)):
+	for tile_json in tiles:
+		var rotation = split_on_any_of(tile_json[KEY_ROTATION], " ,()")
+		if not (tile_json.has(KEY_X_POS) and tile_json.has(KEY_Y_POS)):
 			continue
-		tile.position = Vector2(float(tile_data[KEY_X_POS]), float(tile_data[KEY_Y_POS]))
-		var tile_id = tile_data[KEY_ID]
-		tile.tile_data = TileSets.get_tile_from_id(tile_id)
-		if tile.tile_data == null:
-			tile.tile_data = Tile.new()
-			tile.tile_data.id = tile_id
+		var tile_id = tile_json[KEY_ID]
+		var tile_data: Tile = TileSets.get_tile_from_id(tile_id)
+		if tile_data == null:
+			tile_data = Tile.new()
+			tile_data.id = tile_id
+		var tile = PlacedTile.new(
+			tile_data,
+			Vector2(float(tile_json[KEY_X_POS]), float(tile_json[KEY_Y_POS])),
+			Vector3(float(rotation[0]), float(rotation[1]), float(rotation[2]))
+		)
 		deserialized_layer.tiles.append(tile)
 	deserialized_layer.height = json.get(KEY_HEIGHT, 0)
 	return deserialized_layer

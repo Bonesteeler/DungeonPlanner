@@ -50,7 +50,7 @@ func set_scene_view_model(scene_vm: SceneBuilderViewModel) -> void:
 ## Saves the current scene using the LocalSceneService.[br]
 ## [b]Returns:[/b] [void][br]
 func save_scene() -> void:
-	LocalSceneService.save_scene_to_user(vm.scene)
+	LocalSceneService.add_scene(vm.scene)
 
 
 ## Forwards viewport resize notifications to the planner UI.[br]

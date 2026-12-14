@@ -19,7 +19,7 @@ var profile_view_model: ProfileViewModel
 
 func _ready() -> void:
 	profile_view_model = ProfileViewModel.new()
-	view_model = CloudManagerViewModel.new(Network)
+	view_model = CloudManagerViewModel.new(Network, LocalSceneService)
 
 	log_in_profile.log_in_pressed.connect(_on_log_in_pressed)
 	sign_up_profile.set_signup_state()
@@ -43,12 +43,13 @@ func _ready() -> void:
 	upload_scenes.set_scenes(view_model.get_local_scenes())
 
 	view_model.scene_list_updated.connect(online_scenes.set_scene_items)
+	view_model.local_scenes_updated.connect(upload_scenes.set_scenes)
 
 	view_model.request_scene_list(0)
 
 
 func _on_export_requested(scene_id: String) -> void:
-	var scene := LocalSceneService.find_scene_by_id(scene_id)
+	var scene := view_model.get_local_scene(scene_id)
 	if scene != null:
 		export_dialog.open(scene)
 
