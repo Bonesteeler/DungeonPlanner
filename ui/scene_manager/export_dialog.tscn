@@ -16,6 +16,17 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Copy All Tiles to Clipboard"
 
+[node name="Export3MFButton" type="Button" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Export 3MF"
+
+[node name="ExportStatusLabel" type="Label" parent="Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+autowrap_mode = 2
+
 [node name="EmptyLabel" type="Label" parent="Content"]
 unique_name_in_owner = true
 visible = false
@@ -33,4 +44,15 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
+[node name="Export3MFDialog" type="FileDialog" parent="."]
+unique_name_in_owner = true
+title = "Export scene as 3MF"
+ok_button_text = "Export"
+file_mode = 4
+access = 2
+filters = PackedStringArray("*.3mf")
+use_native_dialog = true
+
 [connection signal="pressed" from="Content/CopyAllButton" to="." method="_on_copy_all_pressed"]
+[connection signal="pressed" from="Content/Export3MFButton" to="." method="_on_export_3mf_pressed"]
+[connection signal="file_selected" from="Export3MFDialog" to="." method="_on_export_3mf_file_selected"]
