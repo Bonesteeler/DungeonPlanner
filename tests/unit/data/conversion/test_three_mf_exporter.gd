@@ -20,6 +20,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	exporter.cancel_and_wait()
 	delete_directory(TEST_MESH_DIR)
 	delete_directory(TEST_OUTPUT_DIR)
 	resources.free()
@@ -389,3 +390,39 @@ func test_output_open_failure_returns_error() -> void:
 	assert_false(result.success)
 	assert_string_contains(result.message, "destination")
 	assert_false(FileAccess.file_exists(invalid_path))
+
+
+func test_cancellation_stops_export_without_creating_archive() -> void:
+	var tile = _register_tile("tile_a", _default_mesh())
+	var scene = _scene()
+	_place(scene, tile, Vector2.ZERO, 0)
+	exporter.cancel_export()
+
+	var result = exporter.export_scene(scene, OUTPUT_PATH)
+
+	assert_false(result.success)
+	assert_eq(result.message, "3MF export canceled.")
+	assert_false(FileAccess.file_exists(OUTPUT_PATH))
+
+
+func test_start_export_owns_worker_and_emits_completion() -> void:
+	var tile = _register_tile("tile_a", _default_mesh())
+	var scene = _scene()
+	_place(scene, tile, Vector2.ZERO, 0)
+	watch_signals(exporter)
+
+	var start_error := exporter.start_export(scene, OUTPUT_PATH)
+
+	assert_eq(start_error, OK)
+	assert_true(exporter.is_export_in_progress())
+	assert_eq(exporter.start_export(scene, OUTPUT_PATH), ERR_BUSY)
+	await wait_until(func(): return not exporter.is_export_in_progress(), 5.0)
+
+	assert_signal_emitted(exporter, "export_completed")
+	var result: Dictionary = get_signal_parameters(exporter, "export_completed")[0]
+	assert_true(result.success, result.message)
+	assert_eq(result.message, "3MF exported successfully.")
+	assert_true(FileAccess.file_exists(OUTPUT_PATH))
+	var reader := ZIPReader.new()
+	assert_eq(reader.open(OUTPUT_PATH), OK)
+	reader.close()

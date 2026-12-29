@@ -12,13 +12,18 @@ const COPY_ALL_TEXT = "Copy All Tiles to Clipboard"
 const COPIED_TEXT = "Copied"
 const COPIED_REVERT_SECONDS = 1.5
 const MAX_SCROLL_HEIGHT = 300
+const EXPORTING_TEXT = "Exporting 3MF..."
+const CANCELING_TEXT = "Canceling 3MF export..."
 
 var current_scene: Scene
 var exporter: ThreeMFExporter
+var export_in_progress: bool = false
 var view_model: ExportDialogViewModel
 
 @onready var copy_all_button: Button = $%CopyAllButton
 @onready var empty_label: Label = $%EmptyLabel
+@onready var cancel_export_button: Button = $%CancelExportButton
+@onready var export_3mf_button: Button = $%Export3MFButton
 @onready var export_3mf_dialog: FileDialog = $%Export3MFDialog
 @onready var export_status_label: Label = $%ExportStatusLabel
 @onready var scroll_container: ScrollContainer = $%ScrollContainer
@@ -27,7 +32,23 @@ var view_model: ExportDialogViewModel
 
 func _ready() -> void:
 	view_model = ExportDialogViewModel.new()
-	exporter = ThreeMFExporter.new(TileSets)
+	set_exporter(ThreeMFExporter.new(TileSets))
+
+
+## Set the exporter and connect its asynchronous completion signal.[br]
+## [b]Parameters:[/b][br]
+## [code]new_exporter[/code] : [ThreeMFExporter] — exporter to use for subsequent jobs.[br]
+func set_exporter(new_exporter: ThreeMFExporter) -> void:
+	if exporter != null and exporter.export_completed.is_connected(_on_export_completed):
+		exporter.export_completed.disconnect(_on_export_completed)
+	exporter = new_exporter
+	exporter.export_completed.connect(_on_export_completed)
+
+
+func _set_export_in_progress(in_progress: bool) -> void:
+	export_in_progress = in_progress
+	export_3mf_button.visible = not in_progress
+	cancel_export_button.visible = in_progress
 
 
 ## Count the tiles in the scene, rebuild the row list, and show the dialog.[br]
@@ -37,7 +58,8 @@ func open(scene: Scene) -> void:
 	current_scene = scene
 	view_model.open(scene)
 	title = "Export: %s" % scene.scene_name
-	export_status_label.visible = false
+	if not export_in_progress:
+		export_status_label.visible = false
 	_rebuild_rows()
 	popup_centered()
 
@@ -79,11 +101,34 @@ func _on_export_3mf_pressed() -> void:
 	export_3mf_dialog.popup_centered()
 
 
+func _on_cancel_export_pressed() -> void:
+	exporter.cancel_export()
+	cancel_export_button.hide()
+	_show_export_status(CANCELING_TEXT)
+
+
 func _on_export_3mf_file_selected(path: String) -> void:
-	if current_scene == null:
+	if current_scene == null or export_in_progress:
 		return
-	var result := exporter.export_scene(current_scene, path)
+	_set_export_in_progress(true)
+	_show_export_status(EXPORTING_TEXT)
+	var start_error := exporter.start_export(current_scene, path)
+	if start_error != OK:
+		_set_export_in_progress(false)
+		_show_export_status("Could not start the 3MF export: %s" % error_string(start_error))
+
+
+func _on_export_completed(result: Dictionary) -> void:
+	_set_export_in_progress(false)
 	_show_export_status(result.message)
+
+
+func _exit_tree() -> void:
+	if exporter == null:
+		return
+	if exporter.export_completed.is_connected(_on_export_completed):
+		exporter.export_completed.disconnect(_on_export_completed)
+	exporter.cancel_and_wait()
 
 
 func _default_3mf_filename() -> String:

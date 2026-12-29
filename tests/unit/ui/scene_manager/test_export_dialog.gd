@@ -4,6 +4,21 @@ const EXPORT_DIALOG_SCENE = preload("res://ui/scene_manager/export_dialog.tscn")
 const TEST_DIR = "user://Meshes/test_export_dialog"
 const OUTPUT_PATH = "user://test_export_dialog.3mf"
 
+
+class BlockingExporter extends ThreeMFExporter:
+	var export_started := Semaphore.new()
+	var finish_export := Semaphore.new()
+
+	func export_scene(_scene: Scene, _output_path: String) -> Dictionary:
+		export_started.post()
+		finish_export.wait()
+		return _cancellation_result()
+
+	func cancel_export() -> void:
+		super.cancel_export()
+		finish_export.post()
+
+
 var dialog: ExportDialog
 var resources: TileResources
 var tile: Tile
@@ -35,7 +50,7 @@ func before_each() -> void:
 
 	dialog = EXPORT_DIALOG_SCENE.instantiate()
 	add_child_autofree(dialog)
-	dialog.exporter = ThreeMFExporter.new(resources)
+	dialog.set_exporter(ThreeMFExporter.new(resources))
 	dialog.export_3mf_dialog.use_native_dialog = false
 
 
@@ -80,6 +95,16 @@ func test_dialog_exports_selected_file_and_shows_success() -> void:
 
 	dialog._on_export_3mf_file_selected(OUTPUT_PATH)
 
+	assert_true(dialog.export_in_progress)
+	assert_false(dialog.export_3mf_button.visible)
+	assert_true(dialog.cancel_export_button.visible)
+	assert_eq(dialog.export_status_label.text, "Exporting 3MF...")
+	assert_true(dialog.export_status_label.visible)
+	await wait_until(func(): return not dialog.export_in_progress, 5.0)
+
+	assert_false(dialog.export_in_progress)
+	assert_true(dialog.export_3mf_button.visible)
+	assert_false(dialog.cancel_export_button.visible)
 	assert_true(FileAccess.file_exists(OUTPUT_PATH))
 	assert_eq(dialog.export_status_label.text, "3MF exported successfully.")
 	assert_true(dialog.export_status_label.visible)
@@ -102,7 +127,35 @@ func test_dialog_shows_missing_tile_error_after_selecting_file() -> void:
 	assert_true(dialog.export_3mf_dialog.visible)
 	dialog.export_3mf_dialog.hide()
 	dialog._on_export_3mf_file_selected(OUTPUT_PATH)
+	await wait_until(func(): return not dialog.export_in_progress, 5.0)
 
+	assert_false(dialog.export_in_progress)
+	assert_true(dialog.export_3mf_button.visible)
+	assert_false(dialog.cancel_export_button.visible)
 	assert_string_contains(dialog.export_status_label.text, "missing")
 	assert_true(dialog.export_status_label.visible)
+	assert_false(FileAccess.file_exists(OUTPUT_PATH))
+
+
+func test_dialog_cancels_background_export_and_restores_idle_state() -> void:
+	var blocking_exporter := BlockingExporter.new(resources)
+	dialog.set_exporter(blocking_exporter)
+	dialog.open(_scene())
+	dialog.hide()
+
+	dialog._on_export_3mf_file_selected(OUTPUT_PATH)
+	await wait_until(func(): return blocking_exporter.export_started.try_wait(), 1.0)
+
+	dialog._on_cancel_export_pressed()
+
+	assert_true(dialog.export_in_progress)
+	assert_false(dialog.export_3mf_button.visible)
+	assert_false(dialog.cancel_export_button.visible)
+	assert_eq(dialog.export_status_label.text, "Canceling 3MF export...")
+	await wait_until(func(): return not dialog.export_in_progress, 5.0)
+
+	assert_false(dialog.export_in_progress)
+	assert_true(dialog.export_3mf_button.visible)
+	assert_false(dialog.cancel_export_button.visible)
+	assert_eq(dialog.export_status_label.text, "3MF export canceled.")
 	assert_false(FileAccess.file_exists(OUTPUT_PATH))
