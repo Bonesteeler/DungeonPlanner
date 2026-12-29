@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://drbclv3xla5e0" path="res://ui/scene_manager/export_dialog.gd" id="1_export"]
 
 [node name="ExportDialog" type="AcceptDialog"]
-title = "Export"
+title = "Details"
 initial_position = 2
 max_size = Vector2i(1080, 480)
 script = ExtResource("1_export")
@@ -15,23 +15,6 @@ theme_override_constants/separation = 8
 unique_name_in_owner = true
 layout_mode = 2
 text = "Copy All Tiles to Clipboard"
-
-[node name="Export3MFButton" type="Button" parent="Content"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Export 3MF"
-
-[node name="CancelExportButton" type="Button" parent="Content"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-text = "Cancel"
-
-[node name="ExportStatusLabel" type="Label" parent="Content"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-autowrap_mode = 2
 
 [node name="EmptyLabel" type="Label" parent="Content"]
 unique_name_in_owner = true
@@ -50,16 +33,4 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Export3MFDialog" type="FileDialog" parent="."]
-unique_name_in_owner = true
-title = "Export scene as 3MF"
-ok_button_text = "Export"
-file_mode = 4
-access = 2
-filters = PackedStringArray("*.3mf")
-use_native_dialog = true
-
 [connection signal="pressed" from="Content/CopyAllButton" to="." method="_on_copy_all_pressed"]
-[connection signal="pressed" from="Content/Export3MFButton" to="." method="_on_export_3mf_pressed"]
-[connection signal="pressed" from="Content/CancelExportButton" to="." method="_on_cancel_export_pressed"]
-[connection signal="file_selected" from="Export3MFDialog" to="." method="_on_export_3mf_file_selected"]

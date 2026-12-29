@@ -10,6 +10,7 @@ var view_model: SceneManagerViewModel
 signal delete_scene_requested(scene_id: String)
 signal scene_selected(scene_id: String)
 signal upload_scene(scene_id: String)
+signal details_scene(scene_id: String)
 signal export_scene(scene_id: String)
 signal show_error(scene_name: String, missing_tile_ids: Array)
 
@@ -41,6 +42,7 @@ func set_scene_list() -> void:
 		item.delete_pressed.connect(_on_scene_item_delete)
 		item.error_pressed.connect(_on_scene_item_error)
 		item.upload_pressed.connect(_on_scene_item_upload)
+		item.details_pressed.connect(_on_scene_item_details)
 		item.export_pressed.connect(_on_scene_item_export)
 		recent_scenes_container.add_child(item)
 
@@ -67,6 +69,14 @@ func _on_scene_item_delete(scene_id: String) -> void:
 func _on_scene_item_upload(scene_id: String) -> void:
 	if scene_id != "":
 		upload_scene.emit(scene_id)
+
+
+## Emit details_scene signal[br]
+## [b]Parameters:[/b][br]
+## - [code]scene_id[/code] : [String] — ID of the scene to show details for.[br]
+func _on_scene_item_details(scene_id: String) -> void:
+	if scene_id != "":
+		details_scene.emit(scene_id)
 
 
 ## Emit export_pressed signal[br]

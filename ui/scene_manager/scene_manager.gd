@@ -15,6 +15,7 @@ var view_model: SceneManagerViewModel
 @onready var confirmation_dialog: ConfirmationDialog = $%ConfirmationDialog
 @onready var error_dialog: AcceptDialog = $%ErrorDialog
 @onready var export_dialog: ExportDialog = $%ExportDialog
+@onready var export_progress_dialog: ExportProgressDialog = $%ExportProgressDialog
 @onready var scene_selector: SceneSelector = $%SceneSelector
 @onready var recent_scenes: RecentScenes = $%RecentScenes
 
@@ -26,6 +27,7 @@ func _ready() -> void:
 	scene_selector.scene_selected.connect(_on_scene_selected)
 	scene_selector.new_scene_requested.connect(_on_new_scene_requested)
 	scene_selector.delete_scene_requested.connect(_on_delete_scene_requested)
+	scene_selector.details_scene.connect(_on_details_scene_request)
 	scene_selector.export_scene.connect(_on_export_scene_request)
 	scene_selector.show_error.connect(_on_show_error)
 
@@ -33,6 +35,7 @@ func _ready() -> void:
 	recent_scenes.scene_selected.connect(_on_scene_selected)
 	recent_scenes.delete_scene_requested.connect(_on_delete_scene_requested)
 	recent_scenes.upload_scene.connect(_on_upload_scene_request)
+	recent_scenes.details_scene.connect(_on_details_scene_request)
 	recent_scenes.export_scene.connect(_on_export_scene_request)
 	recent_scenes.show_error.connect(_on_show_error)
 
@@ -79,7 +82,18 @@ func _on_upload_scene_request(scene_id: String) -> void:
 		view_model.upload_scene(scene_id)
 
 
-## Open the export dialog for a scene[br]
+## Open the details dialog for a scene[br]
+## [b]Parameters:[/b][br]
+## [code]scene_id[/code] : [String] — ID of the scene to show details for.[br]
+## [b]Returns:[/b] [void][br]
+func _on_details_scene_request(scene_id: String) -> void:
+	if scene_id != "":
+		var scene = LocalSceneService.find_scene_by_id(scene_id)
+		if scene != null:
+			export_dialog.open(scene)
+
+
+## Open the simple 3MF export dialog for a scene[br]
 ## [b]Parameters:[/b][br]
 ## [code]scene_id[/code] : [String] — ID of the scene to export.[br]
 ## [b]Returns:[/b] [void][br]
@@ -87,7 +101,7 @@ func _on_export_scene_request(scene_id: String) -> void:
 	if scene_id != "":
 		var scene = LocalSceneService.find_scene_by_id(scene_id)
 		if scene != null:
-			export_dialog.open(scene)
+			export_progress_dialog.open(scene)
 
 
 ## Show dialog listing tiles that are missing from a scene[br]
