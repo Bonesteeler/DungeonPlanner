@@ -4,6 +4,7 @@ extends MarginContainer
 signal delete_pressed(scene_id: String)
 signal scene_selected(scene_id: String)
 signal upload_pressed(scene_id: String)
+signal details_pressed(scene_id: String)
 signal export_pressed(scene_id: String)
 signal error_pressed(scene_name: String, missing_tile_ids: Array)
 
@@ -22,6 +23,16 @@ signal error_pressed(scene_name: String, missing_tile_ids: Array)
 		upload_enabled = value
 		if is_node_ready():
 			%Upload.visible = value
+@export var details_enabled: bool = true:
+	set(value):
+		details_enabled = value
+		if is_node_ready():
+			%Details.visible = value
+@export var export_enabled: bool = true:
+	set(value):
+		export_enabled = value
+		if is_node_ready():
+			%Export.visible = value
 
 var scene_id: String
 var scene_name: String
@@ -32,6 +43,8 @@ func _ready() -> void:
 	%Select.visible = select_enabled and missing_tile_ids.is_empty()
 	%Delete.visible = delete_enabled
 	%Upload.visible = upload_enabled
+	%Details.visible = details_enabled
+	%Export.visible = export_enabled
 	%Error.visible = not missing_tile_ids.is_empty()
 
 
@@ -69,6 +82,10 @@ func forward_delete_pressed() -> void:
 
 func forward_upload_pressed() -> void:
 	upload_pressed.emit(scene_id)
+
+
+func forward_details_pressed() -> void:
+	details_pressed.emit(scene_id)
 
 
 func forward_export_pressed() -> void:

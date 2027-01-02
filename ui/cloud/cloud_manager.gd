@@ -39,7 +39,7 @@ func _ready() -> void:
 	online_scenes.scene_import.connect(view_model.import_scene)
 
 	upload_scenes.upload_requested.connect(view_model.upload_scene)
-	upload_scenes.export_requested.connect(_on_export_requested)
+	upload_scenes.details_requested.connect(_on_details_requested)
 	upload_scenes.set_scenes(view_model.get_local_scenes())
 
 	view_model.scene_list_updated.connect(online_scenes.set_scene_items)
@@ -48,7 +48,7 @@ func _ready() -> void:
 	view_model.request_scene_list(0)
 
 
-func _on_export_requested(scene_id: String) -> void:
+func _on_details_requested(scene_id: String) -> void:
 	var scene := view_model.get_local_scene(scene_id)
 	if scene != null:
 		export_dialog.open(scene)

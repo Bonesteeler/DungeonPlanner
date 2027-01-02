@@ -1,0 +1,36 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/scene_manager/export_progress_dialog.gd" id="1_export"]
+
+[node name="ExportProgressDialog" type="AcceptDialog"]
+title = "Export"
+initial_position = 2
+script = ExtResource("1_export")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ExportLabel" type="Label" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Export"
+
+[node name="CancelButton" type="Button" parent="Content"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Cancel"
+
+[node name="ExportFileDialog" type="FileDialog" parent="."]
+unique_name_in_owner = true
+title = "Export scene as 3MF"
+ok_button_text = "Export"
+file_mode = 4
+access = 2
+filters = PackedStringArray("*.3mf")
+use_native_dialog = true
+
+[connection signal="pressed" from="Content/CancelButton" to="." method="_on_cancel_button_pressed"]
+[connection signal="file_selected" from="ExportFileDialog" to="." method="_on_export_file_selected"]
+[connection signal="canceled" from="ExportFileDialog" to="." method="_on_export_file_dialog_canceled"]
+[connection signal="close_requested" from="ExportFileDialog" to="." method="_on_export_file_dialog_canceled"]

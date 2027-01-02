@@ -2,9 +2,8 @@ class_name ExportDialog
 extends AcceptDialog
 ## ExportDialog
 ##
-## [i]Dialog listing the tiles in a scene alongside the number of times each tile appears,
-## with buttons to copy individual entries or the full scene export data as JSON. Imported
-## tiles are shown by their source path; unimported tiles fall back to their tile id.[/i]
+## [i]Dialog listing scene tile counts and copying tile data as JSON. Imported tiles are
+## shown by their source path; unimported tiles fall back to their tile id.[/i]
 
 const EXPORT_TILE_ROW_SCENE = preload("res://ui/scene_manager/export_tile_row.tscn")
 
@@ -13,12 +12,13 @@ const COPIED_TEXT = "Copied"
 const COPIED_REVERT_SECONDS = 1.5
 const MAX_SCROLL_HEIGHT = 300
 
+var current_scene: Scene
+var view_model: ExportDialogViewModel
+
 @onready var copy_all_button: Button = $%CopyAllButton
 @onready var empty_label: Label = $%EmptyLabel
 @onready var scroll_container: ScrollContainer = $%ScrollContainer
 @onready var rows: VBoxContainer = $%Rows
-
-var view_model: ExportDialogViewModel
 
 
 func _ready() -> void:
@@ -27,10 +27,11 @@ func _ready() -> void:
 
 ## Count the tiles in the scene, rebuild the row list, and show the dialog.[br]
 ## [b]Parameters:[/b][br]
-## [code]scene[/code] : [Scene] — the scene to export tile data for.[br]
+## [code]scene[/code] : [Scene] — the scene to show tile details for.[br]
 func open(scene: Scene) -> void:
+	current_scene = scene
 	view_model.open(scene)
-	title = "Export: %s" % scene.scene_name
+	title = "Details: %s" % scene.scene_name
 	_rebuild_rows()
 	popup_centered()
 

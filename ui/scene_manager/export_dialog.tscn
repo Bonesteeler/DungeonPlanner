@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://drbclv3xla5e0" path="res://ui/scene_manager/export_dialog.gd" id="1_export"]
 
 [node name="ExportDialog" type="AcceptDialog"]
-title = "Export"
+title = "Details"
 initial_position = 2
 max_size = Vector2i(1080, 480)
 script = ExtResource("1_export")
